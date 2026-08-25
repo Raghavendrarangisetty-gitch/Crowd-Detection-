@@ -36,7 +36,7 @@ function updateDetectionStatus() {
             if (data.alarm) {
                 // Alarm should be triggered
                 alarmStatus.textContent = 'ACTIVE!';
-                alarmText.textContent = 'More than 5 people detected!';
+                alarmText.textContent = `More than ${data.threshold} people detected!`;
                 alarmCard.classList.add('alarm-active');
                 
                 // Play alarm sound if not already playing
@@ -55,8 +55,11 @@ function updateDetectionStatus() {
                 }
             }
             
-            // Update threshold bar
-            updateThresholdBar(data.count);
+            // Update threshold bar using server-provided threshold
+            updateThresholdBar(data.count, data.threshold);
+            // Update displayed max threshold
+            const configuredMaxEl = document.getElementById('configuredMaxThreshold');
+            if (configuredMaxEl) configuredMaxEl.textContent = `${data.max_threshold || 20} people`;
         })
         .catch(error => {
             console.error('Error fetching detection status:', error);
@@ -151,20 +154,21 @@ function stopAlarm() {
 }
 
 // Update threshold bar visualization
-function updateThresholdBar(count) {
+function updateThresholdBar(count, threshold) {
     const thresholdFill = document.getElementById('thresholdFill');
     const thresholdText = document.getElementById('thresholdText');
     
-    // Calculate percentage (threshold is 5)
-    const percentage = Math.min((count / 5) * 100, 100);
+    // Use provided threshold (fallback to 5)
+    const t = (typeof threshold === 'number' && threshold > 0) ? threshold : 5;
+    const percentage = Math.min((count / t) * 100, 100);
     
-    thresholdFill.style.width = percentage + '%';
-    thresholdText.textContent = `Current: ${percentage.toFixed(0)}% of threshold`;
+    if (thresholdFill) thresholdFill.style.width = percentage + '%';
+    if (thresholdText) thresholdText.textContent = `Current: ${percentage.toFixed(0)}% of threshold (${t})`;
     
-    // Change color when approaching threshold
-    if (count > 3) {
+    // Change color when approaching threshold: use 60% of threshold as warning
+    if (count > Math.max(1, Math.floor(t * 0.6))) {
         thresholdFill.classList.add('warning');
-    } else {
+    } else if (thresholdFill) {
         thresholdFill.classList.remove('warning');
     }
 }

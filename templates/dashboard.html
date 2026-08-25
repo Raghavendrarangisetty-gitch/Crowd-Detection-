@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live Detection Dashboard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/heatmap.css') }}">
 </head>
 <body class="dashboard-body">
     <!-- Animated background -->
@@ -20,6 +21,9 @@
             <h1>🎥 Live Crowd Detection</h1>
             <div class="user-info">
                 <span>Welcome, <strong>{{ username }}</strong></span>
+                {% if username == 'admin' %}
+                    <a href="{{ url_for('admin') }}" class="btn">Admin</a>
+                {% endif %}
                 <a href="{{ url_for('logout') }}" class="btn btn-logout">Logout</a>
             </div>
         </div>
@@ -35,6 +39,20 @@
                     <img src="{{ url_for('video_feed') }}" alt="Live Camera Feed" class="video-stream">
                 </div>
                 <p class="video-info">Real-time detection using OpenCV AI</p>
+            </div>
+            <!-- Heat Map Section -->
+            <div class="heatmap-section fade-in-delay">
+                <div class="heatmap-card">
+                    <h3>🌡️ Crowd Density Heat Map</h3>
+                    <div style="position: relative; height: 300px;">
+                        <canvas id="heatmapChart"></canvas>
+                    </div>
+                    <div class="risk-legend">
+                        <span class="risk-item safe">Safe (<10)</span>
+                        <span class="risk-item medium">Medium (10-20)</span>
+                        <span class="risk-item high">High Risk (>20)</span>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -77,8 +95,9 @@
                 <div class="threshold-bar">
                     <div class="threshold-fill" id="thresholdFill"></div>
                 </div>
-                <p>Alarm threshold: <strong>5 people</strong></p>
-                <p id="thresholdText">Current: 0% of threshold</p>
+                <p>Alarm threshold: <strong id="configuredThreshold">{{ settings.get('threshold', 5) }} people</strong></p>
+                <p>Max threshold to trigger email alert: <strong id="configuredMaxThreshold">{{ settings.get('max_threshold', 20) }} people</strong></p>
+                <p id="thresholdText">Current: 0% of threshold (<span id="currentThresholdVal">{{ settings.get('threshold', 5) }}</span>)</p>
             </div>
         </div>
     </div>
@@ -91,6 +110,10 @@
     </audio>
 
     <!-- Dashboard JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-moment"></script>
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/heatmap_new.js') }}"></script>
 </body>
 </html>

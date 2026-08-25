@@ -33,9 +33,45 @@ def init_db():
         )
     ''')
     
+    # Create a simple settings table for storing key/value pairs (thresholds, admin email, etc.)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    ''')
+
+    # Insert default settings if they do not exist
+    defaults = {
+        'threshold': '5',
+        'max_threshold': '20',
+        'admin_email': ''
+    }
+    for k, v in defaults.items():
+        cursor.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', (k, v))
+    
     conn.commit()
     conn.close()
     print("Database initialized successfully!")
+
+
+def get_settings():
+    """Return all settings as a dict."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT key, value FROM settings')
+    rows = cursor.fetchall()
+    conn.close()
+    return {r['key']: r['value'] for r in rows}
+
+
+def update_setting(key, value):
+    """Upsert a single setting."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', (key, str(value)))
+    conn.commit()
+    conn.close()
 
 
 def hash_password(password):

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Settings</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body">
+    <header class="dashboard-header">
+        <div class="header-content">
+            <h1>Admin Settings</h1>
+            <div class="user-info">
+                <span>Welcome, <strong>{{ session.get('user') }}</strong></span>
+                <a href="{{ url_for('dashboard') }}" class="btn">Dashboard</a>
+                <a href="{{ url_for('logout') }}" class="btn btn-logout">Logout</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container" style="margin-top: 30px;">
+        <div class="home-card">
+            <h2>Alarm & Threshold Settings</h2>
+            {% if message %}
+                <div class="alert alert-success">{{ message }}</div>
+            {% endif %}
+            <form method="post" class="auth-form">
+                <div class="form-group">
+                    <label for="threshold">Alarm threshold (people)</label>
+                    <input type="number" id="threshold" name="threshold" value="{{ settings.get('threshold', 5) }}" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="max_threshold">Max threshold to trigger email alert</label>
+                    <input type="number" id="max_threshold" name="max_threshold" value="{{ settings.get('max_threshold', 20) }}" min="0">
+                </div>
+                <div class="form-group">
+                    <label for="admin_email">Admin alert email</label>
+                    <input type="email" id="admin_email" name="admin_email" value="{{ settings.get('admin_email', '') }}">
+                </div>
+                <button class="btn btn-primary" type="submit">Save Settings</button>
+            </form>
+            <hr>
+            <h3>Test Email</h3>
+            <p>Send a test email using configured SMTP (Brevo/Sendinblue recommended).</p>
+            <form id="testEmailForm" method="post" action="{{ url_for('admin_send_test_email') }}" class="auth-form">
+                <div class="form-group">
+                    <label for="to_email">Recipient (optional - defaults to Admin Email)</label>
+                    <input type="email" id="to_email" name="to_email" placeholder="recipient@example.com">
+                </div>
+                <button class="btn btn-secondary" type="submit">Send Test Email</button>
+            </form>
+            <div id="testEmailResult" style="margin-top:10px"></div>
+        </div>
+        </div>
+    <script>
+        document.getElementById('testEmailForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = new FormData(form);
+            const resEl = document.getElementById('testEmailResult');
+            resEl.textContent = 'Sending...';
+            try {
+                const resp = await fetch(form.action, { method: 'POST', body: data });
+                const json = await resp.json();
+                if (resp.ok) {
+                    resEl.innerHTML = '<span style="color:green">Sent test email to ' + (json.to || data.get('to_email') || 'configured address') + '</span>';
+                } else {
+                    resEl.innerHTML = '<span style="color:red">Error: ' + (json.error || resp.statusText) + '</span>';
+                }
+            } catch (err) {
+                resEl.innerHTML = '<span style="color:red">Network error</span>';
+            }
+        });
+    </script>
+    </div>
+</body>
+</html>
